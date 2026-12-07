@@ -2,6 +2,18 @@
 
 The site has three pages. Home summarizes the research, Demo runs the Express/SDK fixture and compares archived proof evidence, and Developers covers the SDK, CLI, and integration path. The frontend is static HTML, CSS, and JavaScript.
 
+## SDK and CLI
+
+The package requires Node.js 26 or newer and includes the `qubi` command. [SDK on npm](https://www.npmjs.com/package/@qubi-protocol/sdk)
+
+```sh
+npm install @qubi-protocol/sdk@0.1.2
+npx --package @qubi-protocol/sdk@0.1.2 qubi --help
+npx --package @qubi-protocol/sdk@0.1.2 qubi demo
+```
+
+From the protocol checkout, `npm run qubi -- demo` runs the same synthetic example. [CLI reference](https://github.com/qubi-protocol/protocol/blob/main/docs/CLI.md)
+
 ## Local preview
 
 From the parent checkout, start the site and [Express backend](https://github.com/qubi-protocol/backend) separately.
@@ -63,4 +75,4 @@ The literal journal framing is shared by the Rust guest and public Node replay. 
 
 - [qubi-protocol/frontend](https://github.com/qubi-protocol/frontend) holds the public lab and developer pages.
 - [qubi-protocol/backend](https://github.com/qubi-protocol/backend) holds the Express API and fixture trace.
-- [qubi-protocol/protocol](https://github.com/qubi-protocol/protocol) holds the SDK, CLI, and protocol documentation. [npm profile](https://www.npmjs.com/~qubi-protocol) · [SDK release](https://github.com/qubi-protocol/protocol/releases/tag/v0.1.0)
+- [qubi-protocol/protocol](https://github.com/qubi-protocol/protocol) holds the SDK, CLI, and protocol documentation.
