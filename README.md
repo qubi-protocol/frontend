@@ -1,8 +1,10 @@
 # qubi Public Proof Lab
 
-The site has three pages. Home summarizes the research. Demo follows a settlement export through an interactive delivery mission, runs the Express SDK fixture, and compares archived proof evidence. Developers covers the SDK, CLI, and integration path.
+The Next.js App Router site has three pages. Home introduces the research. Demo follows a settlement export through an interactive delivery mission, runs the live SDK fixture, and compares archived proof evidence. Developers starts with an encryption chooser and generates integration notes. The application uses TypeScript, Tailwind CSS, and shadcn/ui.
 
-The React mission uses Motion for React (formerly Framer Motion) for stage transitions and WebGPU for the flight scene. Browsers without WebGPU use a lightweight fallback. The artwork illustrates the journey. Express and the npm-installed SDK perform the actual cryptography and return the live results. [Motion](https://motion.dev/docs/react) · [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)
+The React mission uses Motion for React (formerly Framer Motion) for stage transitions and WebGPU for the flight scene. Browsers without WebGPU use a lightweight fallback. The artwork illustrates the journey. The Next.js API runs the npm-installed SDK and returns the live cryptographic checks. [Motion](https://motion.dev/docs/react) · [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)
+
+The integration planner adapts to its own container width and uses a shared Motion indicator when switching between the current setup and qubi. The accelerator stops rendering outside the viewport and respects reduced-motion preferences. [Container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_size_and_style_queries) · [Motion shared layout](https://motion.dev/docs/react-layout-animations)
 
 ## SDK and CLI
 
@@ -18,17 +20,16 @@ From the protocol checkout, `npm run qubi -- demo` runs the same synthetic examp
 
 ## Local preview
 
-From the frontend repository, build and serve the static output. Run the [Express backend](https://github.com/qubi-protocol/backend) separately for local API testing.
+Use Node.js 26. From this repository, install the locked dependencies and start Next.js.
 
 ```sh
 npm ci
-npm run build
-python3 -m http.server 4174 --bind 127.0.0.1 --directory dist
+npm run dev
 ```
 
-Open [the preview](http://127.0.0.1:4174/). On a loopback host the demo tries Express on port `3001`, then the configured public service. On a remote deployment, use same-origin API routing or set the HTTPS backend origin in `config.mjs`. The frontend sends only fixed fixture identifiers. The API server should allow CORS for the site origin.
+Open [the preview](http://localhost:3000/). On a loopback host the demo looks for the backend on port `3001` first, then uses the configured origin. The default is `https://qubi-backend.vercel.app`. Set `NEXT_PUBLIC_QUBI_API_ORIGIN` before the build if you use another backend, or set an empty value for same-origin deployment. The frontend sends fixed fixture identifiers. The API server permits CORS for the site origin.
 
-For Vercel use `frontend/` as the root directory in a shared checkout, or the repository root when deploying this directory separately. `vercel.json` builds the mission and serves the `dist/` directory. Deploy the [Express backend](https://github.com/qubi-protocol/backend) separately for live SDK requests. [Vercel build settings](https://vercel.com/docs/builds)
+Run `npm run typecheck` to generate route types and check the project. Run `npm run build` followed by `npm start` for a production preview. On Vercel select **Next.js**, use the frontend repository as the project root, and leave the output directory at its framework default. [Next.js deployment](https://nextjs.org/docs/app/getting-started/deploying) · [Backend API](https://github.com/qubi-protocol/backend)
 
 ## Where it fits
 
@@ -45,7 +46,7 @@ flowchart LR
 
 ## Verification architecture
 
-The mission and detailed trace share the `POST /api/demo` workflow. Express runs the npm SDK on newly generated synthetic data. The trace reports the SDK version, all approved recipient recoveries, and the result of an authentication check on deliberately altered ciphertext. The interception story illustrates the risk of stored ciphertext and the purpose of post-quantum key establishment. It does not execute a quantum attack. [NIST explanation of harvest now, decrypt later](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+The mission and detailed trace share the `POST /api/demo` workflow. The API runs the npm SDK on newly generated synthetic data. The trace reports the SDK version, all approved recipient recoveries, and the result of an authentication check on deliberately altered ciphertext. The interception story illustrates the risk of stored ciphertext and the purpose of post-quantum key establishment. [NIST explanation of harvest now, decrypt later](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 
 `POST /api/verify` selects one public V14 fixture delivery and one saved receipt. The service recomputes the relevant public records and preprocessing. The browser fallback rebuilds the journal and compares its SHA-256 digest with the archived statement pin. The native STARK checks were replayed separately against archived proofs and are labeled recorded in the UI.
 
@@ -75,10 +76,10 @@ flowchart TD
     Native -->|Approved primary accepts and alternate rejects| Recorded[Recorded result in Demo]
 ```
 
-The literal journal framing is shared by the Rust guest and public Node replay. It includes the signed approval context, exact capsule, wrapped file key, authenticated body, and deterministically prepared public key fields. A browser digest comparison cannot establish native proof validity on its own. The V14 measured verifier still needs end-to-end quantum soundness and a transcript privacy argument. [Raw V14 report](evidence/v14-report.json) · [RISC Zero security model](https://dev.risczero.com/api/security-model)
+The literal journal framing is shared by the Rust guest and public Node replay. It includes the signed approval context, exact capsule, wrapped file key, authenticated body, and deterministically prepared public key fields. The browser checks whether the journal matches the archived pin. The V14 measured verifier still needs end-to-end quantum soundness and a transcript privacy argument. [Raw V14 report](public/evidence/v14-report.json) · [RISC Zero security model](https://dev.risczero.com/api/security-model)
 
 ## Related repositories
 
 - [qubi-protocol/frontend](https://github.com/qubi-protocol/frontend) holds the public lab and developer pages.
-- [qubi-protocol/backend](https://github.com/qubi-protocol/backend) holds the Express API and fixture trace.
+- [qubi-protocol/backend](https://github.com/qubi-protocol/backend) holds the Next.js API and fixture trace.
 - [qubi-protocol/protocol](https://github.com/qubi-protocol/protocol) holds the SDK, CLI, and protocol documentation.

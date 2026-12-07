@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+'use client';
+
+import { useLayoutEffect, useRef, useState } from 'react';
 import { domAnimation, LazyMotion, MotionConfig, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
-import { createRoot } from 'react-dom/client';
-import { SignalField } from './signal-field.jsx';
+import type { Check, SdkRun } from './lib/evidence';
+import { Button } from './components/ui/button';
+import { SignalField } from './signal-field';
 import './mission.css';
 
 const stages = [
@@ -29,7 +32,7 @@ const stages = [
     explanation: 'Your partner opens their recovery entry with their private key and checks the sealed file before reading it. The live fixture compares each recovered file with the originally approved bytes.',
     technical: 'The recipient decapsulates the ML-KEM-768 secret, derives the wrapping key, unwraps the file key, and authenticates the ciphertext with AES-256-GCM.',
   },
-];
+] as const;
 
 const interceptions = [
   {
@@ -46,7 +49,9 @@ const interceptions = [
     explanation: 'The relay changes part of the encrypted package and supplies a matching digest. The recipient still checks the package with their key. The altered package should fail that check.',
     technical: 'The live fixture changes one byte in the encrypted package’s authentication tag and updates the batch digest. The local audit rejects the package when AES-256-GCM authentication fails.',
   },
-];
+] as const;
+
+type StageIndex = 0 | 1 | 2 | 3;
 
 const glyphs = {
   approval: 'M7 3h7l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm6 0v5h5M8 14l3 3 4-5',
@@ -57,11 +62,11 @@ const glyphs = {
   run: 'm8 5 11 7-11 7Z',
 };
 
-function Glyph({ name }) {
+function Glyph({ name }: { name: keyof typeof glyphs }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={glyphs[name]} /></svg>;
 }
 
-function StageNav({ current, onSelect }) {
+function StageNav({ current, onSelect }: { current: StageIndex; onSelect: (stage: StageIndex) => void }) {
   return (
     <nav className="qm-nav" aria-label="Delivery stages">
       <ol>
@@ -72,7 +77,7 @@ function StageNav({ current, onSelect }) {
               className="qm-stage-button"
               aria-current={current === index ? 'step' : undefined}
               aria-controls="qm-briefing"
-              onClick={() => onSelect(index)}
+              onClick={() => onSelect(index as StageIndex)}
             >
               <Glyph name={stage.icon} />
               <span><small aria-hidden="true">0{index + 1}</small>{stage.name}</span>
@@ -84,7 +89,7 @@ function StageNav({ current, onSelect }) {
   );
 }
 
-function Checks({ checks }) {
+function Checks({ checks }: { checks?: Check[] }) {
   if (!Array.isArray(checks) || checks.length === 0) return null;
 
   return (
@@ -102,7 +107,7 @@ function Checks({ checks }) {
   );
 }
 
-function LiveRun({ run, onRun }) {
+function LiveRun({ run, onRun }: { run: SdkRun; onRun: () => void }) {
   const { state, evidence, message, checks } = run;
   const summary = {
     idle: 'Run the fixture to see what the SDK checks.',
@@ -118,10 +123,10 @@ function LiveRun({ run, onRun }) {
           <h3 id="qm-live-title"><span className="qm-dot" data-state={state} aria-hidden="true" /> Live handoff</h3>
           <p>The SDK creates fresh keys and checks a synthetic export on the server.</p>
         </div>
-        <button className="qm-action qm-action-primary" type="button" aria-disabled={state === 'running'} onClick={onRun}>
+        <Button className="qm-action qm-action-primary" type="button" aria-disabled={state === 'running'} onClick={onRun}>
           <Glyph name="run" />
           {state === 'running' ? 'Handoff running' : state === 'success' ? 'Run handoff again' : 'Launch live handoff'}
-        </button>
+        </Button>
       </div>
       <div className="qm-live-result" data-state={state}>
         <p role="status" aria-atomic="true">{summary}</p>
@@ -140,28 +145,18 @@ function LiveRun({ run, onRun }) {
   );
 }
 
-function Mission() {
-  const [current, setCurrent] = useState(0);
-  const [interceptionId, setInterceptionId] = useState('copy');
-  const [run, setRun] = useState({ state: 'idle' });
-  const briefingHeading = useRef(null);
+function Mission({ run, onRun }: { run: SdkRun; onRun: () => void }) {
+  const [current, setCurrent] = useState<StageIndex>(0);
+  const [interceptionId, setInterceptionId] = useState<(typeof interceptions)[number]['id']>('copy');
+  const briefingHeading = useRef<HTMLHeadingElement>(null);
   const focusBriefing = useRef(false);
   const reducedMotion = useReducedMotion() === true;
   const stage = stages[current];
-  const interception = interceptions.find(({ id }) => id === interceptionId);
+  const interception = interceptions.find(({ id }) => id === interceptionId) ?? interceptions[0];
   const isInterception = current === 2;
   const sceneDetail = isInterception ? interception.label : stage.sceneDetail;
   const introAnimation = reducedMotion ? false : { opacity: 0, y: 8 };
-  const transition = { duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' };
-
-  useEffect(() => {
-    function receiveRun({ detail }) {
-      if (detail && ['running', 'success', 'error'].includes(detail.state)) setRun(detail);
-    }
-
-    window.addEventListener('qubi:sdk-run', receiveRun);
-    return () => window.removeEventListener('qubi:sdk-run', receiveRun);
-  }, []);
+  const transition = { duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' } as const;
 
   useLayoutEffect(() => {
     if (focusBriefing.current) {
@@ -170,13 +165,9 @@ function Mission() {
     }
   }, [current]);
 
-  function runDelivery() {
-    if (run.state !== 'running') window.dispatchEvent(new Event('qubi:run-mission'));
-  }
-
   function showNextStage() {
     focusBriefing.current = true;
-    setCurrent(current + 1);
+    setCurrent((current + 1) as StageIndex);
   }
 
   return (
@@ -222,7 +213,7 @@ function Mission() {
           )}
           <details key={current} className="qm-technical">
             <summary>Technical details</summary>
-            <p>{isInterception ? interception.technical : stage.technical}</p>
+            <p>{isInterception ? interception.technical : 'technical' in stage ? stage.technical : null}</p>
             {isInterception && interceptionId === 'copy' && <a href="https://csrc.nist.gov/pubs/fips/203/final">NIST standard for ML-KEM <span aria-hidden="true">↗</span></a>}
           </details>
           {current < stages.length - 1 && (
@@ -232,18 +223,17 @@ function Mission() {
           )}
         </section>
       </div>
-      <LiveRun run={run} onRun={runDelivery} />
+      <LiveRun run={run} onRun={onRun} />
     </section>
   );
 }
 
-const mount = document.getElementById('qubi-mission');
-if (mount) {
-  createRoot(mount).render(
+export function DeliveryMission({ run, onRun }: { run: SdkRun; onRun: () => void }) {
+  return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
-        <Mission />
+        <Mission run={run} onRun={onRun} />
       </LazyMotion>
-    </MotionConfig>,
+    </MotionConfig>
   );
 }

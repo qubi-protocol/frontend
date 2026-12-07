@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import './signal-field.css';
 
@@ -99,14 +101,20 @@ fn fragment(@builtin(position) point: vec4f) -> @location(0) vec4f {
   let gridProjection = rotate(position, 0.29) * vec2f(1.0, 1.5);
   let aperture = length(gridProjection);
   let polar = atan2(gridProjection.y, gridProjection.x);
-  let rings = orbit(position, 0.128 + approach * 0.12, 0.8 + scene, 0.00165);
-  let fine = orbit(position - vec2f(0.015, -0.005), 0.179, -0.4 + scene, 0.00075);
+  let accelerator = clamp(1.0 - abs(scene - 2.0), 0.0, 1.0);
+  let spin = time * frame.speed * accelerator;
+  let rings = orbit(position, 0.128 + approach * 0.12, 0.8 + scene + spin * 2.1, 0.00165);
+  let fine = orbit(position - vec2f(0.015, -0.005), 0.179, -0.4 + scene - spin * 1.7, 0.00075);
   color += main * (0.55 * rings.x + 0.18 * rings.y + 0.22 * fine.x);
   color += accent * 0.11 * glow(aperture - 0.2, 11.0);
   let core = glow(aperture - 0.041, 98.0) * (0.72 + 0.12 * cos(polar * 2.0 + scene));
   color += 0.25 * mix(main, vec3f(0.93, 0.97, 1.0), 0.38) * core;
   let ticks = pow(max(0.0, cos(polar * 29.0)), 33.0);
   color += main * 0.33 * ticks * glow(aperture - 0.231, 250.0);
+  let collider = orbit(position, 0.239, spin * 2.7, 0.0011);
+  let packets = pow(max(0.0, cos(polar * 2.0 - spin * 5.0)), 48.0);
+  let packetGlow = packets * glow(aperture - 0.239, 195.0);
+  color += accelerator * (main * (0.33 * collider.x + 0.13 * collider.y) + vec3f(0.48, 0.78, 1.0) * 0.6 * packetGlow);
 
   for (var i = 0; i < 5; i += 1) {
     let offset = f32(i) / 5.0;
@@ -133,22 +141,28 @@ fn fragment(@builtin(position) point: vec4f) -> @location(0) vec4f {
 const DEVICE_RENDER_SCALE = 1.5;
 const PIXEL_BUDGET = 1_250_000;
 
-function framePosition(style, name, fallback) {
+function framePosition(style: CSSStyleDeclaration, name: 'x' | 'y', fallback: number): number {
   const raw = Number.parseFloat(style.getPropertyValue(`--signal-focus-${name}`));
   const defaultPosition = Number.parseFloat(style.getPropertyValue(`--signal-default-${name}`));
   const value = Number.isFinite(raw) ? raw : Number.isFinite(defaultPosition) ? defaultPosition : fallback;
   return Math.min(1, Math.max(0, value));
 }
 
-function sceneIndex(value) {
+function sceneIndex(value: number): number {
   return Number.isFinite(value) ? Math.min(64, Math.max(0, value)) : 0;
 }
 
-export function SignalField({ scene = 0, danger = false, reducedMotion = false }) {
-  const canvasRef = useRef(null);
-  const drawRef = useRef(null);
+interface SignalFieldProps {
+  scene?: number;
+  danger?: boolean;
+  reducedMotion?: boolean;
+}
+
+export function SignalField({ scene = 0, danger = false, reducedMotion = false }: SignalFieldProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawRef = useRef<(() => void) | null>(null);
   const settingsRef = useRef({ scene: sceneIndex(scene), danger, reducedMotion });
-  const [renderer, setRenderer] = useState('fallback');
+  const [renderer, setRenderer] = useState<'fallback' | 'webgpu'>('fallback');
 
   useEffect(() => {
     settingsRef.current = { scene: sceneIndex(scene), danger, reducedMotion };
@@ -156,29 +170,30 @@ export function SignalField({ scene = 0, danger = false, reducedMotion = false }
   }, [scene, danger, reducedMotion]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const element = canvasRef.current;
     const gpu = navigator.gpu;
-    if (!canvas || !gpu) return undefined;
+    if (!element || !gpu) return;
+    const canvas = element;
 
-    const interactionArea = canvas.closest('figure') ?? canvas.parentElement?.parentElement ?? canvas;
+    const interactionArea: HTMLElement = canvas.closest('figure') ?? canvas.parentElement?.parentElement ?? canvas;
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let device;
-    let context;
-    let uniforms;
-    let pipeline;
-    let group;
-    let observer;
-    let visibilityObserver;
-    let animation;
+    let device: GPUDevice | undefined;
+    let context: GPUCanvasContext | undefined;
+    let uniforms: GPUBuffer | undefined;
+    let pipeline: GPURenderPipeline | undefined;
+    let group: GPUBindGroup | undefined;
+    let observer: ResizeObserver | undefined;
+    let visibilityObserver: IntersectionObserver | undefined;
+    let animation: number | undefined;
     let disposed = false;
     let ready = false;
     let rendering = false;
     let visible = true;
     let clock = 0;
-    let previous;
+    let previous: number | undefined;
     let phase = settingsRef.current.scene;
     let heat = settingsRef.current.danger ? 1 : 0;
-    let focus = [0.67, 0.49];
+    let focus: [number, number] = [0.67, 0.49];
     let steerX = 0;
     let steerY = 0;
     let targetX = 0;
@@ -229,9 +244,9 @@ export function SignalField({ scene = 0, danger = false, reducedMotion = false }
       animation = requestAnimationFrame(draw);
     }
 
-    function draw(now) {
+    function draw(now: number) {
       animation = undefined;
-      if (!ready || !visible || document.hidden) {
+      if (!ready || !visible || document.hidden || !device || !context || !uniforms || !pipeline || !group) {
         previous = undefined;
         return;
       }
@@ -281,7 +296,7 @@ export function SignalField({ scene = 0, danger = false, reducedMotion = false }
       else schedule();
     }
 
-    function steer(event) {
+    function steer(event: PointerEvent) {
       if (event.pointerType !== 'mouse' || settingsRef.current.reducedMotion || motionQuery.matches) return;
       const { left, top, width, height } = interactionArea.getBoundingClientRect();
       if (!width || !height) return;
@@ -307,30 +322,32 @@ export function SignalField({ scene = 0, danger = false, reducedMotion = false }
         void candidate.lost.then(() => {
           if (!disposed && candidate === device) useFallback();
         });
-        context = canvas.getContext('webgpu');
-        if (!context) {
+        const canvasContext = canvas.getContext('webgpu');
+        if (!canvasContext) {
           useFallback();
           return;
         }
+        context = canvasContext;
         const format = gpu.getPreferredCanvasFormat();
-        const module = device.createShaderModule({ code: SHADER });
-        pipeline = await device.createRenderPipelineAsync({
+        const module = candidate.createShaderModule({ code: SHADER });
+        const renderPipeline = await candidate.createRenderPipelineAsync({
           layout: 'auto',
           vertex: { module, entryPoint: 'vertex' },
           fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
           primitive: { topology: 'triangle-list' },
         });
         if (disposed || candidate !== device) return;
+        pipeline = renderPipeline;
 
-        uniforms = device.createBuffer({
+        uniforms = candidate.createBuffer({
           size: frame.byteLength,
           usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         });
-        group = device.createBindGroup({
-          layout: pipeline.getBindGroupLayout(0),
+        group = candidate.createBindGroup({
+          layout: renderPipeline.getBindGroupLayout(0),
           entries: [{ binding: 0, resource: { buffer: uniforms } }],
         });
-        context.configure({ device, format, alphaMode: 'opaque' });
+        canvasContext.configure({ device: candidate, format, alphaMode: 'opaque' });
         ready = true;
         updateSize();
       } catch {
@@ -350,7 +367,7 @@ export function SignalField({ scene = 0, danger = false, reducedMotion = false }
     }
     if (typeof IntersectionObserver !== 'undefined') {
       visibilityObserver = new IntersectionObserver(([entry]) => {
-        visible = entry.isIntersecting;
+        visible = entry?.isIntersecting ?? false;
         handleVisibility();
       });
       visibilityObserver.observe(canvas);
