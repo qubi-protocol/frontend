@@ -1,0 +1,11 @@
+{
+  "receiptJournalSha256": "aba07c4bf1db736cdc19cec606b973bc2d047cdc6424d1f5d699df0adaf760be",
+  "receipts": {
+    "generic": {
+      "sha256": "7ff6105823a87ec5ebb5a20b956ef2205fc3dd87fe5c87c792c2ce899a81772f"
+    },
+    "grouped": {
+      "sha256": "ce316b9aef926cf01782e9312397b8a7b6c943af0938dde749ffda9304c2556e"
+    }
+  }
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080b17">
+  <meta name="description" content="Run a qubi SDK demo and inspect the V14 public verification evidence for a private encrypted delivery.">
+  <title>qubi — SDK and CLI for developers</title>
+  <link rel="icon" href="../assets/qubi-logo.png" type="image/png">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../" aria-label="qubi home">
+        <img src="../assets/qubi-logo.png" alt="" width="36" height="36">
+        <span>qubi<span class="brand-period">.</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="../">Home</a>
+        <a href="../demo/">Demo</a>
+        <a href="../developers/" aria-current="page">Developers</a>
+      </nav>
+      <a class="source-link" href="https://github.com/qubi-protocol">Source <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="page-banner container" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="tiny-dot" aria-hidden="true"></span> Node 26 · ESM</p>
+      <h1 id="page-title">Develop with qubi<span class="brand-period">.</span></h1>
+      <p class="lede">Seal file deliveries with the Node SDK or try the local workflow from a terminal.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="https://www.npmjs.com/~qubi-protocol">qubi on npm <span aria-hidden="true">↗</span></a>
+        <a class="button button-secondary" href="https://github.com/qubi-protocol/protocol">Open protocol source <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section class="section container" aria-labelledby="quickstart-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Quickstart</p><h2 id="quickstart-title">SDK and CLI</h2><p>Use Node.js 26 or newer. The package link tracks registry availability. Use the source checkout while publication is pending.</p></div>
+      </div>
+      <div class="code-grid">
+        <article class="evidence-card code-card">
+          <h3>Install and import</h3>
+          <p>Install the SDK once the package version is available on npm.</p>
+          <pre><code>npm install @qubi-protocol/sdk</code></pre>
+          <pre><code>import { keygen } from '@qubi-protocol/sdk';
+
+const owner = keygen('authority');
+const recipient = keygen('recipient');</code></pre>
+          <p>The owner signs approvals. The recipient’s public key is used to seal its recovery route.</p>
+        </article>
+        <article class="evidence-card code-card">
+          <h3>Run the command line</h3>
+          <p>Use the bundled <code>qubi</code> command when the package is published.</p>
+          <pre><code>npx --package @qubi-protocol/sdk qubi --help
+npx --package @qubi-protocol/sdk qubi demo</code></pre>
+          <p>From the protocol source checkout:</p>
+          <pre><code>npm run qubi -- demo</code></pre>
+          <p>Install the tested v0.1.0 package from GitHub:</p>
+          <pre><code>npm install https://github.com/qubi-protocol/protocol/releases/download/v0.1.0/qubi-protocol-sdk-0.1.0.tgz</code></pre>
+          <a class="text-link" href="https://github.com/qubi-protocol/protocol/releases/download/v0.1.0/qubi-protocol-sdk-0.1.0.tgz">Download the SDK tarball <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://github.com/qubi-protocol/protocol/blob/main/docs/CLI.md">CLI commands and configuration <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+    <section class="section container" id="architecture" aria-labelledby="architecture-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Integration</p>
+          <h2 id="architecture-title">Fits into the delivery path</h2>
+          <p>Use the SDK where app data becomes a file for another party. Keep your existing transport or storage.</p>
+        </div>
+        <a class="button button-secondary" href="https://github.com/qubi-protocol/protocol">Protocol &amp; SDK docs <span aria-hidden="true">↗</span></a>
+      </div>
+      <ol class="architecture-flow">
+        <li><span class="flow-marker" aria-hidden="true">[ ]</span><h3>Approve in your app</h3><p>Sign a commitment to the file and its allowed recovery keys.</p></li>
+        <li><span class="flow-marker" aria-hidden="true">⟐</span><h3>Seal at the sender</h3><p>Use ML-KEM-768 and authenticated encryption to prepare the delivery.</p></li>
+        <li><span class="flow-marker" aria-hidden="true">→</span><h3>Deliver as usual</h3><p>Move the encrypted artifact through your API, file store, or existing job.</p></li>
+        <li><span class="flow-marker" aria-hidden="true">✓</span><h3>Recover and audit</h3><p>Recipients open with their keys. A public receipt can be checked against one delivery.</p></li>
+      </ol>
+      <details class="architecture-diagram">
+        <summary>View the delivery diagram</summary>
+      <div class="hero-diagram" role="img" aria-label="The sender seals the approved file. The recipient recovers it with their private key. An auditor checks the delivery and public receipt.">
+        <div class="diagram-grid" aria-hidden="true"></div>
+        <div class="diagram-content" aria-hidden="true">
+          <div class="diagram-heading"><span>One approved delivery</span><span class="diagram-signal"><i></i><i></i><i></i></span></div>
+          <div class="diagram-node">
+            <span class="node-symbol">[ ]</span><div><b>Owner approval</b><small>Signed bytes &amp; recipient policy</small></div>
+          </div>
+          <div class="diagram-wire" aria-hidden="true"></div>
+          <div class="diagram-node diagram-node-active">
+            <span class="node-symbol">⟐</span><div><b>Encrypted delivery</b><small>ML-KEM capsule · wrapped key · ciphertext</small></div>
+          </div>
+          <div class="diagram-wire diagram-branch" aria-hidden="true"></div>
+          <div class="diagram-outputs">
+            <div class="diagram-node"><span class="node-symbol">⌑</span><div><b>Recipient</b><small>Recovers file</small></div></div>
+            <div class="diagram-node"><span class="node-symbol">✓</span><div><b>Auditor</b><small>Checks receipt</small></div></div>
+          </div>
+        </div>
+      </div>
+      </details>
+      <div class="architecture-note">
+        <span>Application scope</span>
+        <p>qubi protects the data it seals. Your SSH sessions, TLS handshakes, and wallet signatures have their own cryptographic settings.</p>
+      </div>
+      <details class="technical-details">
+        <summary>Pinned V14 proof profile</summary>
+        <p>The public verifier authenticates ML-DSA-65 records and reconstructs the exact journal from the approval, ML-KEM-768 capsule, AES key wrap, authenticated body, and public key preprocessing. The pinned RISC Zero 3.1.0 verifier checks a composite STARK receipt for the specified guest image and journal digest.</p>
+        <dl>
+          <dt>Guest image</dt><dd><code>92dda4eb733a5a76f12ba0b73d9283181991eb5343fb4998097b9c9b15d1df29</code></dd>
+          <dt>Verifier parameters</dt><dd><code>845fdbd075885618df947dbd97d955440b1eb3b06cdd7146f1b87deed50a2023</code></dd>
+        </dl>
+        <p><a class="text-link" href="https://dev.risczero.com/api/security-model">RISC Zero security model <span aria-hidden="true">↗</span></a></p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="../" aria-label="qubi home"><img src="../assets/qubi-logo.png" alt="" width="28" height="28"><span>qubi<span class="brand-period">.</span></span></a>
+      <nav aria-label="Source repositories">
+        <a href="https://github.com/qubi-protocol/frontend">Frontend</a>
+        <a href="https://github.com/qubi-protocol/backend">Express backend</a>
+        <a href="https://github.com/qubi-protocol/protocol">Protocol SDK</a>
+      </nav>
+    </div>
+  </footer>
+  <noscript><p class="noscript">Enable JavaScript to run the interactive checks. The recorded proof metrics and project links are still available.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# qubi Public Proof Lab
+
+The site has three pages. Home summarizes the research, Demo runs the Express/SDK fixture and compares archived proof evidence, and Developers covers the SDK, CLI, and integration path. The frontend is static HTML, CSS, and JavaScript.
+
+## Local preview
+
+From the parent checkout, start the site and [Express backend](https://github.com/qubi-protocol/backend) separately.
+
+```sh
+python3 -m http.server 4174 --bind 127.0.0.1 --directory frontend
+```
+
+Open [the preview](http://127.0.0.1:4174/). The demo looks for Express on port `3001` when the site is on a loopback host. The static site needs no package installation or build. On a remote deployment, use same-origin API routing or set the HTTPS backend origin in `config.mjs`. The frontend sends only fixed fixture identifiers. The API server should allow CORS for the chosen site origin.
+
+For a static Vercel project use `frontend/` as the root directory in a shared checkout, or the repository root when deploying this directory separately. Choose Framework Preset **Other** with an empty build command. Deploy the [Express backend](https://github.com/qubi-protocol/backend) separately for live SDK requests. [Vercel static build settings](https://vercel.com/docs/builds#skipping-the-build-step)
+
+## Where it fits
+
+An existing app approves a file and who can recover it. The SDK produces a sealed artifact for the app's normal storage or transport. Recipients use their private key to recover the file. For the fixed V14 proof fixture, an auditor can compare the delivery and its public evidence. The local SDK audit checks recovery with generated fixture keys. The separate public evidence interface uses no recipient private key.
+
+```mermaid
+flowchart LR
+    App[Existing application] --> Approval[Owner approves file and recipients]
+    Approval --> Seal[SDK seals the delivery]
+    Seal --> Transport[Current storage or transport]
+    Transport --> Recipient[Recipient opens the file]
+    Transport --> Auditor[Auditor checks published evidence]
+```
+
+## Verification architecture
+
+The demo's two paths have different inputs and claims. `POST /api/demo` asks Express to run the current SDK on newly generated synthetic data. `POST /api/verify` selects one public V14 fixture delivery and one saved receipt. The service recomputes the relevant public records and preprocessing. The browser fallback rebuilds the journal and compares its SHA-256 digest with the archived statement pin. The native STARK checks were replayed separately against archived proofs and are labeled recorded in the UI.
+
+```mermaid
+flowchart TD
+    User[Browser client] --> Status[GET /api/status]
+    User -->|Fixed demo scenario| SDKRoute[POST /api/demo]
+    SDKRoute --> SDK[Node 26 SDK]
+    SDK --> Generate[Generate ephemeral recipient and owner keys]
+    Generate --> Seal[Sign approval and seal batch]
+    Seal --> LocalAudit[Audit exact inventory and recovery routes]
+    LocalAudit --> Open[Decapsulate and authenticate payload]
+    Open --> Reject[Retest tampered delivery with its own digest]
+    Reject -->|Actual SDK checks| User
+
+    User -->|Receipt and delivery IDs| EvidenceAPI[POST /api/verify]
+    EvidenceAPI --> Auth[Check ML-DSA records and trust pins]
+    Auth --> Prepare[Recompute public ML-KEM expansion and key hash]
+    Prepare --> Journal[Reconstruct framed journal and compare pinned binding]
+    Journal -->|Live and pinned checks| User
+
+    User -->|Public-data fallback| Client[Browser reconstructs and hashes journal]
+    Client --> Pins[Archived receipt journal fingerprint]
+    Pins -->|Fingerprint comparison| User
+
+    Archive[Archived ELF and composite STARK receipt] --> Native[RISC Zero 3.1.0 verifier-only replay]
+    Native -->|Approved primary accepts and alternate rejects| Recorded[Recorded result in Demo]
+```
+
+The literal journal framing is shared by the Rust guest and public Node replay. It includes the signed approval context, exact capsule, wrapped file key, authenticated body, and deterministically prepared public key fields. A browser digest comparison cannot establish native proof validity on its own. The V14 measured verifier still needs end-to-end quantum soundness and a transcript privacy argument. [Raw V14 report](evidence/v14-report.json) · [RISC Zero security model](https://dev.risczero.com/api/security-model)
+
+## Related repositories
+
+- [qubi-protocol/frontend](https://github.com/qubi-protocol/frontend) holds the public lab and developer pages.
+- [qubi-protocol/backend](https://github.com/qubi-protocol/backend) holds the Express API and fixture trace.
+- [qubi-protocol/protocol](https://github.com/qubi-protocol/protocol) holds the SDK, CLI, and protocol documentation. [npm profile](https://www.npmjs.com/~qubi-protocol) · [SDK release](https://github.com/qubi-protocol/protocol/releases/tag/v0.1.0)
