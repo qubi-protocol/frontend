@@ -170,8 +170,10 @@ async function runSdk() {
     const passed = run.checks.every(({ status }) => status === 'pass')
       && run.evidence?.exactRecovery === true && run.evidence?.tamperedDeliveryRejected === true;
     const runtime = Number.isFinite(run.durationMs) ? ` · ${Math.round(run.durationMs).toLocaleString()} ms server time` : '';
+    const sdkVersion = run.evidence?.sdkVersion;
+    const sdk = typeof sdkVersion === 'string' ? `qubi SDK ${sdkVersion}` : 'The SDK';
     sdkView.finish(passed ? 'Completed' : 'Check failed', passed ? 'pass' : 'error', passed
-      ? `The test recipients recovered the approved bytes. The SDK rejected altered ciphertext${runtime}.`
+      ? `The test recipients recovered the approved bytes. ${sdk} rejected altered ciphertext${runtime}.`
       : 'The service returned a failed SDK check. See the trace.');
   } catch (error) {
     sdkView.finish('Service error', 'error', error.message);
