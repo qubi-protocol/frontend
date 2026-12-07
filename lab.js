@@ -73,6 +73,15 @@ function ui(prefix) {
 const sdkView = ui('demo');
 const proofView = ui('verify');
 
+function revealOutput(control, outputId) {
+  const output = get(outputId);
+  const button = control.getBoundingClientRect();
+  const panel = output.getBoundingClientRect();
+  if (button.top < window.innerHeight && panel.top >= button.bottom && panel.top + 120 > window.innerHeight) {
+    output.scrollIntoView({ block: 'start' });
+  }
+}
+
 async function jsonRequest(url, options = {}, timeoutMs = 5000) {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
   const type = response.headers.get('content-type') ?? '';
@@ -142,6 +151,7 @@ function validCheck(check) {
 async function runSdk() {
   sdkButton.disabled = true;
   sdkView.begin('Requesting the SDK trace from the service.', 4);
+  revealOutput(sdkButton, 'demo-output');
   try {
     if (!sdkAvailable()) await connect();
     if (!sdkAvailable()) {
@@ -237,6 +247,7 @@ async function runVerification(event) {
   checkButton.disabled = true;
   receiptDetails.hidden = true;
   proofView.begin('Checking the selected receipt and delivery.', 4);
+  revealOutput(checkButton, 'verify-output');
   let usedService = false;
   try {
     let accepted;
