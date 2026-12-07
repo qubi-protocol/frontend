@@ -1,0 +1,153 @@
+.signal-field {
+  --signal-default-x: .67;
+  --signal-default-y: .49;
+  --signal-x: calc(var(--signal-focus-x, var(--signal-default-x)) * 100%);
+  --signal-y: calc(var(--signal-focus-y, var(--signal-default-y)) * 100%);
+  --signal-color: 59 224 221;
+  --signal-secondary: 91 102 218;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  background: #050b16;
+}
+
+.signal-field[data-danger="true"] {
+  --signal-color: 255 110 71;
+  --signal-secondary: 156 48 61;
+}
+
+.signal-field__canvas,
+.signal-field__fallback,
+.signal-field__callouts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.signal-field__canvas {
+  display: block;
+  opacity: 0;
+}
+
+.signal-field[data-renderer="webgpu"] .signal-field__canvas {
+  opacity: 1;
+}
+
+.signal-field[data-renderer="webgpu"] .signal-field__fallback {
+  visibility: hidden;
+}
+
+.signal-field__fallback {
+  background:
+    radial-gradient(ellipse at var(--signal-x) var(--signal-y), rgb(var(--signal-color) / .19), transparent 34%),
+    radial-gradient(ellipse at 78% 63%, rgb(var(--signal-secondary) / .25), transparent 56%),
+    linear-gradient(128deg, #040813, #081323 57%, #0b1930);
+}
+
+.signal-field__fallback::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-image:
+    radial-gradient(1px 1px at 17px 22px, #cfefff 70%, transparent),
+    radial-gradient(1px 1px at 48px 63px, #638dbe 70%, transparent),
+    radial-gradient(1px 1px at 97px 28px, #96c8df 70%, transparent),
+    radial-gradient(2px 2px at 147px 90px, rgb(var(--signal-color) / .8) 38%, transparent),
+    radial-gradient(1px 1px at 120px 51px, #709ac5 70%, transparent),
+    radial-gradient(1px 1px at 89px 111px, #d4eeff 52%, transparent);
+  background-size: 139px 137px, 181px 127px, 193px 173px, 277px 211px, 161px 151px, 257px 229px;
+  opacity: .65;
+  mask-image: linear-gradient(95deg, #0006, #000 61%);
+}
+
+.signal-field__rings {
+  position: absolute;
+  left: var(--signal-x);
+  top: var(--signal-y);
+  width: min(65vw, 880px);
+  height: 1px;
+  transform: translateX(-50%);
+}
+
+.signal-field__rings i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 33%;
+  aspect-ratio: 1;
+  border: 1px solid rgb(var(--signal-color) / .46);
+  border-right-color: rgb(var(--signal-color) / .09);
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgb(var(--signal-color) / .12), inset 0 0 20px rgb(var(--signal-color) / .12);
+  transform: translate(-50%, -50%) rotate(-17deg) scaleY(.64);
+}
+
+.signal-field__rings i:nth-child(2) {
+  width: 57%;
+  left: 46%;
+  top: 18px;
+  opacity: .68;
+  transform: translate(-50%, -50%) rotate(-21deg) scaleY(.63);
+}
+
+.signal-field__rings i:nth-child(3) {
+  width: 88%;
+  left: 35%;
+  top: 52px;
+  opacity: .39;
+  transform: translate(-50%, -50%) rotate(-24deg) scaleY(.6);
+}
+
+.signal-field__callouts {
+  background:
+    radial-gradient(ellipse at var(--signal-x) var(--signal-y), transparent 24%, rgb(2 7 17 / .4) 95%),
+    linear-gradient(90deg, rgb(3 7 15 / .52), transparent 51%);
+}
+
+.signal-field__renderer {
+  position: absolute;
+  right: clamp(.75rem, 2vw, 1.25rem);
+  bottom: clamp(.65rem, 2vw, 1.15rem);
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .28rem .52rem;
+  border: 1px solid rgb(var(--signal-color) / .23);
+  border-radius: .3rem;
+  background: rgb(4 10 18 / .84);
+  color: #d7e7ee;
+  font: 600 .625rem/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: .075em;
+  white-space: nowrap;
+}
+
+.signal-field__renderer::before {
+  content: "";
+  width: .3rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #7f91a4;
+}
+
+.signal-field[data-renderer="webgpu"] .signal-field__renderer::before {
+  background: rgb(var(--signal-color));
+  box-shadow: 0 0 .5rem rgb(var(--signal-color) / .55);
+}
+
+@media (max-width: 670px) {
+  .signal-field {
+    --signal-default-x: .61;
+    --signal-default-y: .46;
+  }
+
+  .signal-field__rings {
+    width: 95vw;
+  }
+
+  .signal-field__callouts {
+    background: radial-gradient(ellipse at var(--signal-x) var(--signal-y), transparent 21%, rgb(2 7 17 / .52) 96%);
+  }
+}

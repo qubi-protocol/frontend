@@ -1,6 +1,8 @@
 # qubi Public Proof Lab
 
-The site has three pages. Home summarizes the research, Demo runs the Express/SDK fixture and compares archived proof evidence, and Developers covers the SDK, CLI, and integration path. The frontend is static HTML, CSS, and JavaScript.
+The site has three pages. Home summarizes the research. Demo follows a settlement export through an interactive delivery mission, runs the Express SDK fixture, and compares archived proof evidence. Developers covers the SDK, CLI, and integration path.
+
+The React mission uses Motion for React (formerly Framer Motion) for stage transitions and WebGPU for the flight scene. Browsers without WebGPU use a lightweight fallback. The artwork illustrates the journey. Express and the npm-installed SDK perform the actual cryptography and return the live results. [Motion](https://motion.dev/docs/react) · [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)
 
 ## SDK and CLI
 
@@ -16,15 +18,17 @@ From the protocol checkout, `npm run qubi -- demo` runs the same synthetic examp
 
 ## Local preview
 
-From the parent checkout, start the site and [Express backend](https://github.com/qubi-protocol/backend) separately.
+From the frontend repository, build and serve the static output. Run the [Express backend](https://github.com/qubi-protocol/backend) separately for local API testing.
 
 ```sh
-python3 -m http.server 4174 --bind 127.0.0.1 --directory frontend
+npm ci
+npm run build
+python3 -m http.server 4174 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the preview](http://127.0.0.1:4174/). The demo looks for Express on port `3001` when the site is on a loopback host. The static site needs no package installation or build. On a remote deployment, use same-origin API routing or set the HTTPS backend origin in `config.mjs`. The frontend sends only fixed fixture identifiers. The API server should allow CORS for the chosen site origin.
+Open [the preview](http://127.0.0.1:4174/). On a loopback host the demo tries Express on port `3001`, then the configured public service. On a remote deployment, use same-origin API routing or set the HTTPS backend origin in `config.mjs`. The frontend sends only fixed fixture identifiers. The API server should allow CORS for the site origin.
 
-For a static Vercel project use `frontend/` as the root directory in a shared checkout, or the repository root when deploying this directory separately. Choose Framework Preset **Other** with an empty build command. Deploy the [Express backend](https://github.com/qubi-protocol/backend) separately for live SDK requests. [Vercel static build settings](https://vercel.com/docs/builds#skipping-the-build-step)
+For Vercel use `frontend/` as the root directory in a shared checkout, or the repository root when deploying this directory separately. `vercel.json` builds the mission and serves the `dist/` directory. Deploy the [Express backend](https://github.com/qubi-protocol/backend) separately for live SDK requests. [Vercel build settings](https://vercel.com/docs/builds)
 
 ## Where it fits
 
@@ -41,12 +45,14 @@ flowchart LR
 
 ## Verification architecture
 
-The demo's two paths have different inputs and claims. `POST /api/demo` asks Express to run the current SDK on newly generated synthetic data. `POST /api/verify` selects one public V14 fixture delivery and one saved receipt. The service recomputes the relevant public records and preprocessing. The browser fallback rebuilds the journal and compares its SHA-256 digest with the archived statement pin. The native STARK checks were replayed separately against archived proofs and are labeled recorded in the UI.
+The mission and detailed trace share the `POST /api/demo` workflow. Express runs the npm SDK on newly generated synthetic data. The trace reports the SDK version, all approved recipient recoveries, and the result of an authentication check on deliberately altered ciphertext. The interception story illustrates the risk of stored ciphertext and the purpose of post-quantum key establishment. It does not execute a quantum attack. [NIST explanation of harvest now, decrypt later](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+
+`POST /api/verify` selects one public V14 fixture delivery and one saved receipt. The service recomputes the relevant public records and preprocessing. The browser fallback rebuilds the journal and compares its SHA-256 digest with the archived statement pin. The native STARK checks were replayed separately against archived proofs and are labeled recorded in the UI.
 
 ```mermaid
 flowchart TD
-    User[Browser client] --> Status[GET /api/status]
-    User -->|Fixed demo scenario| SDKRoute[POST /api/demo]
+    User[Interactive mission or detailed trace] --> Status[GET /api/status]
+    User -->|Shared live demo workflow| SDKRoute[POST /api/demo]
     SDKRoute --> SDK[Node 26 SDK]
     SDK --> Generate[Generate ephemeral recipient and owner keys]
     Generate --> Seal[Sign approval and seal batch]

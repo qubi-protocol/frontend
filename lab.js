@@ -72,6 +72,11 @@ function ui(prefix) {
 
 const sdkView = ui('demo');
 const proofView = ui('verify');
+let sdkRunning = false;
+
+function reportSdkRun(detail) {
+  window.dispatchEvent(new CustomEvent('qubi:sdk-run', { detail }));
+}
 
 function revealOutput(control, outputId) {
   const output = get(outputId);
@@ -148,17 +153,24 @@ function validCheck(check) {
     && Object.hasOwn(symbols, check.status) && Object.hasOwn(labels, check.mode);
 }
 
-async function runSdk() {
+async function runSdk({ scroll = true } = {}) {
+  if (sdkRunning) return;
+  sdkRunning = true;
   sdkButton.disabled = true;
-  sdkView.begin('Requesting the SDK trace from the service.', 4);
-  revealOutput(sdkButton, 'demo-output');
+  sdkView.begin('Requesting the SDK trace from the service.', 1);
+  reportSdkRun({ state: 'running' });
+  if (scroll) revealOutput(sdkButton, 'demo-output');
+  let pending;
   try {
+    await initialConnection;
     if (!sdkAvailable()) await connect();
     if (!sdkAvailable()) {
-      sdkView.finish('Unavailable', 'mismatch', 'This page has no connection to the SDK. Connect the Express service or use the archived receipt checks below.');
+      const message = 'The live Express service is unavailable. Try again or inspect the saved receipt checks below.';
+      sdkView.finish('Unavailable', 'mismatch', message);
+      reportSdkRun({ state: 'error', message });
       return;
     }
-    const pending = sdkView.step('Run the synthetic export', 'running', 'live');
+    pending = sdkView.step('Run the synthetic export', 'running', 'live');
     const run = await post('/api/demo', { scenario: 'seal-audit-recover' });
     pending.remove();
     if (run.status !== 'complete' || run.scenario !== 'seal-audit-recover'
@@ -172,13 +184,18 @@ async function runSdk() {
     const runtime = Number.isFinite(run.durationMs) ? ` · ${Math.round(run.durationMs).toLocaleString()} ms server time` : '';
     const sdkVersion = run.evidence?.sdkVersion;
     const sdk = typeof sdkVersion === 'string' ? `qubi SDK ${sdkVersion}` : 'The SDK';
-    sdkView.finish(passed ? 'Completed' : 'Check failed', passed ? 'pass' : 'error', passed
-      ? `The test recipients recovered the approved bytes. ${sdk} rejected altered ciphertext${runtime}.`
-      : 'The service returned a failed SDK check. See the trace.');
+    const message = passed
+      ? `The test recipients recovered the approved bytes. ${sdk} rejected the altered package${runtime}.`
+      : 'The service returned a failed SDK check. See the trace.';
+    sdkView.finish(passed ? 'Completed' : 'Check failed', passed ? 'pass' : 'error', message);
+    reportSdkRun({ state: passed ? 'success' : 'error', checks: run.checks, evidence: run.evidence, message });
   } catch (error) {
+    pending?.remove();
     sdkView.finish('Service error', 'error', error.message);
+    reportSdkRun({ state: 'error', message: error.message });
   } finally {
     displayService();
+    sdkRunning = false;
     sdkButton.disabled = false;
   }
 }
@@ -274,12 +291,14 @@ async function runVerification(event) {
   }
 }
 
-sdkButton.addEventListener('click', runSdk);
-form.addEventListener('submit', runVerification);
-connect().then(() => {
+const initialConnection = connect().then(() => {
   displayService();
+  if (sdkRunning) return;
   sdkButton.disabled = false;
   get('demo-summary').textContent = sdkAvailable()
     ? 'The live service is ready. Run the synthetic export.'
     : 'The SDK needs a live service. Public receipt checks are available below.';
 });
+sdkButton.addEventListener('click', () => runSdk());
+window.addEventListener('qubi:run-mission', () => runSdk({ scroll: false }));
+form.addEventListener('submit', runVerification);

@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#080b17">
-  <meta name="description" content="Run a qubi SDK demo and inspect the V14 public verification evidence for a private encrypted delivery.">
-  <title>qubi — SDK and proof demo</title>
+  <meta name="description" content="Fly a private settlement export through an untrusted relay. Run the live qubi SDK and see what an observer can capture or change.">
+  <title>qubi — The midnight transmission</title>
   <link rel="icon" href="../assets/qubi-logo.png" type="image/png">
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/mission.css">
   <script type="module" src="../lab.js"></script>
+  <script type="module" src="../assets/mission.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -31,20 +33,23 @@
 
   <main id="main" tabindex="-1">
     <section class="page-banner container" aria-labelledby="page-title">
-      <p class="eyebrow"><span class="tiny-dot" aria-hidden="true"></span> Interactive lab</p>
-      <h1 id="page-title">Run the qubi demo<span class="brand-period">.</span></h1>
-      <p class="lede">Follow a live protocol round trip or compare a saved V14 receipt with the public delivery it was issued for.</p>
+      <p class="eyebrow"><span class="tiny-dot" aria-hidden="true"></span> Interactive mission</p>
+      <h1 id="page-title">The midnight transmission<span class="brand-period">.</span></h1>
+      <p class="lede">You have two private files to deliver through a relay anyone can watch. Get them to the approved crew with every byte intact.</p>
       <div class="hero-actions">
-        <a class="button button-primary" href="#demo">Run the SDK <span aria-hidden="true">↓</span></a>
+        <a class="button button-primary" href="#mission">Take the controls <span aria-hidden="true">↓</span></a>
         <a class="button button-secondary" href="#evidence">Open receipt checks</a>
       </div>
+    </section>
+    <section class="container" id="mission" aria-label="Interactive delivery mission">
+      <div id="qubi-mission"><p><a class="text-link" href="#demo">Open the live SDK checks</a></p></div>
     </section>
     <section class="section container" id="demo" aria-labelledby="demo-title">
       <div class="section-heading">
         <div>
           <p class="eyebrow">Protocol SDK</p>
-          <h2 id="demo-title">See the SDK in action</h2>
-          <p>Run a synthetic export through approval, encryption, audit, and recipient recovery.</p>
+          <h2 id="demo-title">Inspect the live SDK trace</h2>
+          <p>Follow the exact checks Express runs for its npm-installed qubi SDK.</p>
         </div>
         <p class="service-state" id="service-state" data-tone="idle"><span class="tiny-dot" aria-hidden="true"></span><span id="service-label" role="status">Checking service</span></p>
       </div>
