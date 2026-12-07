@@ -16,7 +16,7 @@ npx --package @qubi-protocol/sdk@0.1.2 qubi --help
 npx --package @qubi-protocol/sdk@0.1.2 qubi demo
 ```
 
-From the protocol checkout, `npm run qubi -- demo` runs the same synthetic example. [CLI reference](https://github.com/qubi-protocol/protocol/blob/main/docs/CLI.md)
+From the SDK checkout, `npm run qubi -- demo` runs the same synthetic example. [CLI reference](https://github.com/qubi-protocol/sdk/blob/main/docs/CLI.md)
 
 ## Local preview
 
@@ -82,4 +82,5 @@ The literal journal framing is shared by the Rust guest and public Node replay. 
 
 - [qubi-protocol/frontend](https://github.com/qubi-protocol/frontend) holds the public lab and developer pages.
 - [qubi-protocol/backend](https://github.com/qubi-protocol/backend) holds the Next.js API and fixture trace.
-- [qubi-protocol/protocol](https://github.com/qubi-protocol/protocol) holds the SDK, CLI, and protocol documentation.
+- [qubi-protocol/protocol](https://github.com/qubi-protocol/protocol) holds the wire specification, Solana registry, and proof research.
+- [qubi-protocol/sdk](https://github.com/qubi-protocol/sdk) holds the TypeScript SDK and CLI.

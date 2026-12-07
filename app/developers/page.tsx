@@ -37,8 +37,8 @@ export default function DevelopersPage() {
           <Card className="min-w-0"><CardContent className="code-card">
             <h3 className="text-lg font-semibold">Run the command line</h3>
             <pre><code>{quickTest}</code></pre>
-            <p className="text-sm text-muted-foreground">From the source checkout, <code>npm run qubi -- demo</code> runs the same example.</p>
-            <a className="text-link" href="https://github.com/qubi-protocol/protocol/blob/main/docs/CLI.md">CLI commands and configuration <span aria-hidden="true">↗</span></a>
+            <p className="text-sm text-muted-foreground">From the SDK checkout, <code>npm run qubi -- demo</code> runs the same example.</p>
+            <a className="text-link" href="https://github.com/qubi-protocol/sdk/blob/main/docs/CLI.md">CLI commands and configuration <span aria-hidden="true">↗</span></a>
           </CardContent></Card>
         </div>
         <div className="architecture-note mt-4"><span>Application scope</span><p>qubi protects the data it seals. Your SSH sessions, TLS handshakes, and wallet signatures have their own cryptographic settings.</p></div>

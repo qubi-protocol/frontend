@@ -34,7 +34,8 @@ export function PageFrame({ page, children }: { page: (typeof pages)[number][0];
           <nav aria-label="Source repositories">
             <a href="https://github.com/qubi-protocol/frontend">Frontend</a>
             <a href="https://github.com/qubi-protocol/backend">Backend API</a>
-            <a href="https://github.com/qubi-protocol/protocol">Protocol SDK</a>
+            <a href="https://github.com/qubi-protocol/protocol">Protocol</a>
+            <a href="https://github.com/qubi-protocol/sdk">SDK</a>
           </nav>
         </div>
       </footer>
